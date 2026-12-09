@@ -54,7 +54,6 @@ export interface DbStore {
 export interface DbRiderProfile {
   id: string;
   user_id?: string;
-  Rider_ID?: string;
   minnit_id?: string;
   home_hub?: string;
   name: string;

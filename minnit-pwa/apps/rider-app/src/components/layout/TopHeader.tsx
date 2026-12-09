@@ -160,11 +160,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ showBack, onBack, title, s
                   <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
                 </Link>
 
-                {!isPendingVerification && (rider.minnit_id || rider.minnitId || rider.Rider_ID || rider.riderId) && (
+                {!isPendingVerification && (rider.minnit_id || rider.minnitId || rider.riderId) && (
                   <>
                     <span className="text-slate-300 text-[10px] leading-none shrink-0">·</span>
                     <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-mono font-black border border-slate-200/90 shadow-2xs leading-none">
-                      {rider.minnit_id || rider.minnitId || rider.Rider_ID || rider.riderId}
+                      {rider.minnit_id || rider.minnitId || rider.riderId}
                     </span>
                   </>
                 )}

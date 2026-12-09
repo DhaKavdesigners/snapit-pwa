@@ -343,7 +343,6 @@ const defaultRider: RiderProfile = {
   verificationStatus: 'PENDING',
   isAuthenticated: false,
   riderId: '',
-  Rider_ID: '',
   minnit_id: '',
   minnitId: '',
   home_hub: 'KGF',
@@ -585,7 +584,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
 
   const completeTour = useCallback(() => {
     setIsTourOpen(false);
-    const riderKey = rider.phone || rider.Rider_ID || rider.riderId || 'default_rider';
+    const riderKey = rider.phone || rider.minnit_id || rider.riderId || 'default_rider';
     try {
       localStorage.setItem(`minnit_unapproved_tour_seen_${riderKey}`, 'true');
     } catch {}
@@ -617,7 +616,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
     setIncomingOrder((prev) => (prev && String(prev.id).startsWith('req-') ? null : prev));
     setIsOnline(false);
 
-    const riderKey = rider.phone || rider.Rider_ID || rider.riderId || 'default_rider';
+    const riderKey = rider.phone || rider.minnit_id || rider.riderId || 'default_rider';
     try {
       localStorage.setItem(`minnit_demo_completed_${riderKey}`, 'true');
       localStorage.setItem(`minnit_first_login_instructions_${riderKey}`, 'true');
@@ -669,13 +668,13 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
 
         // Asynchronously verify with Supabase DB if this profile actually exists
         const chkPhone = (parsedRider.phone || '').replace(/[^0-9]/g, '').slice(-10);
-        const chkId = parsedRider.minnit_id || parsedRider.Rider_ID || parsedRider.id || '';
+        const chkId = parsedRider.minnit_id || parsedRider.minnitId || parsedRider.id || parsedRider.riderId || '';
         if (chkPhone || chkId) {
           let chk = supabase.from('rider_profiles').select('id, phone');
           if (chkPhone) {
             chk = chk.eq('phone', chkPhone);
           } else {
-            chk = chk.or(`id.eq.${chkId},minnit_id.eq.${chkId},Rider_ID.eq.${chkId}`);
+            chk = chk.or(`id.eq.${chkId},minnit_id.eq.${chkId}`);
           }
           chk.maybeSingle().then(({ data: liveRider, error: chkErr }) => {
             if (!chkErr && !liveRider) {
@@ -962,7 +961,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
   // ── Sync Live Verification & Profile Updates from Supabase ──
   useEffect(() => {
     const cleanPhone = (rider.phone || '').replace(/[^0-9]/g, '').slice(-10);
-    const cleanRiderId = rider.Rider_ID || rider.riderId || '';
+    const cleanRiderId = rider.minnit_id || rider.minnitId || rider.id || rider.riderId || '';
     if (!cleanPhone && !cleanRiderId) return;
 
     const fetchLiveProfile = async () => {
@@ -971,7 +970,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
         if (cleanPhone) {
           query = query.eq('phone', cleanPhone);
         } else {
-          query = query.or(`Rider_ID.eq.${cleanRiderId},id.eq.${cleanRiderId}`);
+          query = query.or(`minnit_id.eq.${cleanRiderId},id.eq.${cleanRiderId}`);
         }
 
         const { data: dbProfile, error: profileErr } = await query.maybeSingle();
@@ -987,7 +986,6 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
               prev.isVerified !== isApproved ||
               prev.verificationStatus !== (isApproved ? 'APPROVED' : 'PENDING') ||
               (!prev.minnit_id && dbProfile.minnit_id) ||
-              (!prev.Rider_ID && dbProfile.Rider_ID) ||
               prev.name !== (dbProfile.name || prev.name) ||
               prev.selectedZone !== (dbProfile.selected_zone_name || prev.selectedZone) ||
               prev.walletBalance !== (dbProfile.wallet_balance ?? prev.walletBalance ?? 0);
@@ -1009,8 +1007,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
               minnitId: dbProfile.minnit_id || prev.minnitId,
               home_hub: dbProfile.home_hub || prev.home_hub || 'KGF',
               homeHub: dbProfile.home_hub || prev.homeHub || 'KGF',
-              Rider_ID: dbProfile.Rider_ID || prev.Rider_ID,
-              riderId: dbProfile.minnit_id || dbProfile.Rider_ID || prev.riderId,
+              riderId: dbProfile.minnit_id || prev.riderId,
               isVerified: isApproved,
               verificationStep: isApproved ? 4 : (dbProfile.verification_step || 3),
               verificationStatus: isApproved ? 'APPROVED' : 'PENDING',
@@ -1060,8 +1057,8 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
             if (
               delId === cleanRiderId ||
               delId === rider.riderId ||
-              delId === rider.Rider_ID ||
               delId === rider.minnit_id ||
+              delId === rider.id ||
               delPhone === cleanPhone ||
               delPhone === rider.phone
             ) {
@@ -1073,7 +1070,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
           if (payload.new) {
             const isTarget =
               (cleanPhone && payload.new.phone === cleanPhone) ||
-              (cleanRiderId && (payload.new.id === cleanRiderId || payload.new.Rider_ID === cleanRiderId || payload.new.minnit_id === cleanRiderId));
+              (cleanRiderId && (payload.new.id === cleanRiderId || payload.new.minnit_id === cleanRiderId));
             if (!isTarget) return;
 
             console.log('⚡ [Rider Realtime] Profile update received from DB:', payload.new);
@@ -1097,8 +1094,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
                 minnitId: payload.new.minnit_id || prev.minnitId,
                 home_hub: payload.new.home_hub || prev.home_hub || 'KGF',
                 homeHub: payload.new.home_hub || prev.homeHub || 'KGF',
-                Rider_ID: payload.new.Rider_ID || prev.Rider_ID,
-                riderId: payload.new.minnit_id || payload.new.Rider_ID || prev.riderId,
+                riderId: payload.new.minnit_id || prev.riderId,
                 isVerified: isApproved,
                 verificationStep: isApproved ? 4 : (payload.new.verification_step || 3),
                 verificationStatus: isApproved ? 'APPROVED' : 'PENDING',
@@ -1138,7 +1134,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('visibilitychange', handleFocus);
     };
-  }, [rider.phone, rider.Rider_ID, rider.riderId]);
+  }, [rider.phone, rider.minnit_id, rider.minnitId, rider.id, rider.riderId]);
 
   // Fetch remote availability preferences when rider profile phone changes
   useEffect(() => {
@@ -2143,7 +2139,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
             const oRider = (o.rider_id || '').replace(/[^0-9]/g, '').slice(-10);
             const isMatch = Boolean(
               (cleanPhone && oRider === cleanPhone) ||
-              (rider.Rider_ID && o.rider_id === rider.Rider_ID) ||
+              (rider.minnit_id && o.rider_id === rider.minnit_id) ||
               (rider.name && o.rider_id === rider.name)
             );
             return isMatch && !['DELIVERED', 'CANCELLED', 'REJECTED'].includes((o.status || '').toUpperCase());
@@ -2226,7 +2222,6 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
       // 3. Sync live delivered statistics & history from Supabase
       const stats = await fetchRiderDeliveredStats(
         rider.phone,
-        rider.Rider_ID,
         rider.name,
         rider.id,
         rider.minnit_id
@@ -2265,7 +2260,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
     } catch (err) {
       console.warn('Live order sync error:', err);
     }
-  }, [rider.phone, rider.Rider_ID, rider.name, rider.id, rider.minnit_id, rider.isVerified, rider.verificationStatus]);
+  }, [rider.phone, rider.name, rider.id, rider.minnit_id, rider.isVerified, rider.verificationStatus]);
 
   // Realtime subscription + lifecycle sync
   useEffect(() => {
@@ -2864,8 +2859,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
         minnitId: prev.minnit_id || prev.minnitId || 'MR-834904',
         home_hub: prev.home_hub || 'KGF',
         homeHub: prev.homeHub || 'KGF',
-        Rider_ID: prev.Rider_ID || 'MM0001',
-        riderId: prev.minnit_id || prev.minnitId || prev.Rider_ID || 'MR-834904',
+        riderId: prev.minnit_id || prev.minnitId || 'MR-834904',
       };
       try {
         localStorage.setItem('snapit_rider_profile_v2', JSON.stringify(updated));
@@ -2933,7 +2927,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
           success: false,
           error: result.error,
           verificationStatus: result.verificationStatus,
-          riderId: result.profile?.Rider_ID || result.profile?.phone || riderIdOrPhone,
+          riderId: result.profile?.minnit_id || result.profile?.phone || riderIdOrPhone,
         };
       }
 
@@ -2946,7 +2940,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
       }
 
       const p = result.profile;
-      const returnedRiderId = p.minnit_id || p.Rider_ID || undefined;
+      const returnedRiderId = p.minnit_id || undefined;
 
       // Activate session atomically in Supabase (invalidating any previous session)
       const sessionResult = await activateDeviceSession(p.id, returnedRiderId);
@@ -2989,7 +2983,6 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
         mpin: p.mpin,
         isAuthenticated: true,
         riderId: returnedRiderId,
-        Rider_ID: p.Rider_ID || returnedRiderId,
         minnit_id: p.minnit_id || '',
         minnitId: p.minnit_id || '',
         home_hub: p.home_hub || 'KGF',
@@ -3030,7 +3023,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
         return { success: false, error: 'Your rider account is pending admin verification.' };
       }
 
-      const returnedRiderId = p.Rider_ID || undefined;
+      const returnedRiderId = p.minnit_id || undefined;
 
       const sessionResult = await activateDeviceSession(p.id, returnedRiderId);
       setSessionToken(sessionResult.sessionToken);
@@ -3064,7 +3057,10 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
         mpin: p.mpin,
         isAuthenticated: true,
         riderId: returnedRiderId,
-        Rider_ID: returnedRiderId,
+        minnit_id: p.minnit_id || '',
+        minnitId: p.minnit_id || '',
+        home_hub: p.home_hub || 'KGF',
+        homeHub: p.home_hub || 'KGF',
         active_session_token: sessionResult.sessionToken,
       };
 
@@ -3155,7 +3151,7 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
       }
 
       const p = result.profile;
-      const returnedRiderId = result.riderId || p?.Rider_ID;
+      const returnedRiderId = result.riderId || p?.minnit_id;
 
       // Note: Do not auto-authenticate or activate device session here.
       // The rider is redirected to the sign-in page to explicitly log in with their Rider ID and MPIN.

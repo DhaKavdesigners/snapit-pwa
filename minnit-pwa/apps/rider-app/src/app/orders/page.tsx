@@ -61,7 +61,7 @@ export default function OrdersPage() {
 
   // Fetch orders from Supabase based on current authenticated rider, tab, and date filter
   const loadOrders = useCallback(async () => {
-    const riderIdentifier = rider.phone || rider.name || rider.Rider_ID;
+    const riderIdentifier = rider.phone || rider.name || rider.minnit_id;
     if (!riderIdentifier) {
       setIsLoading(false);
       setOrders([]);
@@ -87,7 +87,7 @@ export default function OrdersPage() {
       setOrders(result.orders);
     }
     setIsLoading(false);
-  }, [rider.phone, rider.name, rider.Rider_ID, selectedTab, dateFilter, appliedCustomRange]);
+  }, [rider.phone, rider.name, rider.minnit_id, selectedTab, dateFilter, appliedCustomRange]);
 
   useEffect(() => {
     loadOrders();

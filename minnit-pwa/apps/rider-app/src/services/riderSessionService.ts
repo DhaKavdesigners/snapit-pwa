@@ -211,7 +211,7 @@ export async function validateDeviceSession(
     // 3. Mirror column on rider_profiles check
     const { data: profileRow } = await supabase
       .from('rider_profiles')
-      .select('id, Rider_ID, active_session_token')
+      .select('id, minnit_id, active_session_token')
       .eq('id', riderId)
       .maybeSingle();
 
@@ -220,14 +220,14 @@ export async function validateDeviceSession(
         return {
           isValid: false,
           riderId: profileRow.id,
-          riderCode: profileRow.Rider_ID,
+          riderCode: profileRow.minnit_id,
           error: 'Session active on another device',
         };
       }
       return {
         isValid: true,
         riderId: profileRow.id,
-        riderCode: profileRow.Rider_ID,
+        riderCode: profileRow.minnit_id,
       };
     }
 

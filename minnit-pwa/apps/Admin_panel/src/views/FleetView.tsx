@@ -170,7 +170,6 @@ export const FleetView: React.FC = () => {
       r.phone.includes(query) ||
       r.id.toLowerCase().includes(query) ||
       (r.minnit_id && r.minnit_id.toLowerCase().includes(query)) ||
-      (r.Rider_ID && r.Rider_ID.toLowerCase().includes(query)) ||
       (r.selected_zone_name && r.selected_zone_name.toLowerCase().includes(query));
 
     if (!matchesSearch) return false;
@@ -225,7 +224,7 @@ export const FleetView: React.FC = () => {
 
   const handleDeleteRider = async (riderId: string) => {
     const rider = riders.find((r) => r.id === riderId);
-    const label = rider?.name || rider?.minnit_id || rider?.Rider_ID || riderId;
+    const label = rider?.name || rider?.minnit_id || riderId;
     if (
       window.confirm(
         `Permanently delete "${label}" from the database?\n\nThis cannot be undone. The rider's application, KYC files, and session history will be removed.`
@@ -248,7 +247,7 @@ export const FleetView: React.FC = () => {
 
     if (success) {
       setReviewRider(null);
-      showToast(`Rider ${rider.minnit_id || rider.Rider_ID || rider.name} approved successfully!`);
+      showToast(`Rider ${rider.minnit_id || rider.name} approved successfully!`);
     } else {
       alert("Failed to approve rider. Please try again.");
     }
@@ -262,7 +261,7 @@ export const FleetView: React.FC = () => {
     setIsProcessing(false);
 
     if (success) {
-      const rejectedId = rejectingRider.minnit_id || rejectingRider.Rider_ID || rejectingRider.name;
+      const rejectedId = rejectingRider.minnit_id || rejectingRider.name;
       setRejectingRider(null);
       setReviewRider(null);
       showToast(`Rider ${rejectedId} marked as rejected.`);
@@ -480,7 +479,7 @@ export const FleetView: React.FC = () => {
                         </div>
                         <p className="text-xs text-slate-500 font-mono mt-0.5">{rider.phone}</p>
                         <div className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 border border-amber-300 text-amber-800 rounded-md text-[10px] font-mono font-bold mt-1">
-                          <span>ID: {rider.minnit_id || rider.Rider_ID || rider.id}</span>
+                          <span>ID: {rider.minnit_id || rider.id}</span>
                         </div>
                       </div>
                     </div>
@@ -613,9 +612,9 @@ export const FleetView: React.FC = () => {
                         </div>
                         <div className="flex items-center gap-2 mt-0.5">
                           <span className="text-xs text-slate-500 font-mono">{rider.phone}</span>
-                          {(rider.minnit_id || rider.Rider_ID) && (
+                          {rider.minnit_id && (
                             <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-300">
-                              {rider.minnit_id || rider.Rider_ID}
+                              {rider.minnit_id}
                             </span>
                           )}
                         </div>
@@ -734,7 +733,7 @@ export const FleetView: React.FC = () => {
                   <div>
                     <h3 className="font-bold text-base text-slate-900">{rider.name}</h3>
                     <p className="text-xs text-slate-500 font-mono">{rider.phone}</p>
-                    <span className="text-[10px] font-mono text-slate-400">ID: {rider.minnit_id || rider.Rider_ID || rider.id}</span>
+                    <span className="text-[10px] font-mono text-slate-400">ID: {rider.minnit_id || rider.id}</span>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-300">
                     Rejected
@@ -774,7 +773,7 @@ export const FleetView: React.FC = () => {
           isOpen={true}
           onClose={() => setReviewRider(null)}
           title="Rider Registration Review"
-          subtitle={`Rider ID: ${reviewRider.minnit_id || reviewRider.Rider_ID || reviewRider.id} • ${reviewRider.name}`}
+          subtitle={`Rider ID: ${reviewRider.minnit_id || reviewRider.id} • ${reviewRider.name}`}
           maxWidth="2xl"
         >
           <div className="space-y-5 text-xs text-slate-700">
@@ -826,7 +825,7 @@ export const FleetView: React.FC = () => {
 
                 <div className="pt-1 flex flex-wrap gap-2">
                   <span className="px-2.5 py-0.5 bg-emerald-50 border border-emerald-300 text-emerald-700 rounded-lg text-[10px] font-mono font-bold">
-                    Rider ID: {reviewRider.minnit_id || reviewRider.Rider_ID || reviewRider.id}
+                    Rider ID: {reviewRider.minnit_id || reviewRider.id}
                   </span>
                   <span className="px-2.5 py-0.5 bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold">
                     Zone: {reviewRider.selected_zone_name || "Robertsonpet"}
@@ -1134,7 +1133,7 @@ export const FleetView: React.FC = () => {
           isOpen={true}
           onClose={() => setRejectingRider(null)}
           title="Reject Rider Application"
-          subtitle={`Provide a notice for ${rejectingRider.name} (${rejectingRider.minnit_id || rejectingRider.Rider_ID || rejectingRider.phone})`}
+          subtitle={`Provide a notice for ${rejectingRider.name} (${rejectingRider.minnit_id || rejectingRider.phone})`}
           maxWidth="md"
         >
           <div className="space-y-4 text-xs">

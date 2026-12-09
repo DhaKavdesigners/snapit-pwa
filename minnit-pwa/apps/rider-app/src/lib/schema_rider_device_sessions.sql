@@ -8,7 +8,7 @@
 CREATE TABLE IF NOT EXISTS public.rider_device_sessions (
   id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   rider_id TEXT NOT NULL REFERENCES public.rider_profiles(id) ON DELETE CASCADE,
-  rider_code TEXT, -- Normalized Rider_ID (e.g. 'MM0001')
+  rider_code TEXT, -- Normalized Minnit ID (e.g. 'MR-835705')
   session_token TEXT NOT NULL UNIQUE,
   device_info TEXT, -- Browser / platform descriptor (no IMEI or hardware PII)
   is_active BOOLEAN NOT NULL DEFAULT true,
@@ -74,7 +74,16 @@ SECURITY DEFINER
 AS $$
 DECLARE
   v_new_session RECORD;
+  v_resolved_code TEXT;
 BEGIN
+  v_resolved_code := NULLIF(TRIM(p_rider_code), '');
+  IF v_resolved_code IS NULL THEN
+    SELECT minnit_id INTO v_resolved_code
+    FROM public.rider_profiles
+    WHERE id = p_rider_id
+    LIMIT 1;
+  END IF;
+
   -- Atomically invalidate any existing active session for this rider
   UPDATE public.rider_device_sessions
   SET is_active = false,
@@ -95,7 +104,7 @@ BEGIN
   ) VALUES (
     gen_random_uuid()::text,
     p_rider_id,
-    p_rider_code,
+    v_resolved_code,
     p_session_token,
     p_device_info,
     true,

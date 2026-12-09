@@ -132,7 +132,7 @@ export const ApprovedRiderWelcomeModal: React.FC<ApprovedRiderWelcomeModalProps>
             <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
               <span className="text-[11px] font-bold text-slate-500">Minnit Partner ID</span>
               <span className="text-xs font-mono font-black text-emerald-800 bg-emerald-100/90 px-2.5 py-0.5 rounded-lg border border-emerald-200">
-                {rider.minnit_id || rider.minnitId || rider.Rider_ID || rider.riderId || 'MR-XXXXXX'}
+                {rider.minnit_id || rider.minnitId || rider.riderId || 'MR-XXXXXX'}
               </span>
             </div>
             <div className="flex items-center justify-between text-xs">

@@ -157,7 +157,9 @@ export default function OnboardingPage() {
     if (requestedStep === 'status') {
       setStep('reg_waiting');
       if (rider.phone) setRegisteredPhone(rider.phone);
-      if (rider.Rider_ID || rider.riderId) setRegisteredRiderId(rider.Rider_ID || rider.riderId || '');
+      if (rider.minnit_id || rider.minnitId || rider.riderId) {
+        setRegisteredRiderId(rider.minnit_id || rider.minnitId || rider.riderId || '');
+      }
       return;
     }
 
@@ -170,19 +172,19 @@ export default function OnboardingPage() {
       setStep('personal');
       return;
     }
-  }, [rider.phone, rider.Rider_ID, rider.riderId]);
+  }, [rider.phone, rider.minnit_id, rider.minnitId, rider.riderId]);
 
   // Automatically transition from splash screen to signin after 2 seconds (or reg_waiting if rider already has registered profile)
   useEffect(() => {
     if (step === 'splash') {
       const hasRegisteredPendingProfile = Boolean(
         rider.phone &&
-        (rider.Rider_ID || rider.riderId) &&
+        (rider.minnit_id || rider.minnitId || rider.riderId) &&
         rider.isVerified === false
       );
       if (hasRegisteredPendingProfile) {
         setRegisteredPhone(rider.phone);
-        setRegisteredRiderId(rider.Rider_ID || rider.riderId || '');
+        setRegisteredRiderId(rider.minnit_id || rider.minnitId || rider.riderId || '');
         setStep('reg_waiting');
         return;
       }
@@ -191,9 +193,9 @@ export default function OnboardingPage() {
       }, 2000);
       return () => clearTimeout(timer);
     }
-  }, [step, rider.phone, rider.isVerified, rider.Rider_ID, rider.riderId]);
+  }, [step, rider.phone, rider.isVerified, rider.minnit_id, rider.minnitId, rider.riderId]);
 
-  // Handle Login with Rider ID + MPIN
+  // Handle Login with Minnit ID + MPIN
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
@@ -201,7 +203,7 @@ export default function OnboardingPage() {
 
     const cleanInput = loginRiderId.trim();
     if (!cleanInput) {
-      setLoginError('Please enter your Minnit Rider ID.');
+      setLoginError('Please enter your Minnit ID.');
       return;
     }
 
@@ -226,7 +228,7 @@ export default function OnboardingPage() {
         setStep('rejected');
         return;
       }
-      setLoginError(result.error || 'Incorrect Rider ID or MPIN. Please try again.');
+      setLoginError(result.error || 'Incorrect Minnit ID or MPIN. Please try again.');
       return;
     }
 
@@ -236,7 +238,7 @@ export default function OnboardingPage() {
   // ── 1. Real-Time Verification Status Subscription ──
   useEffect(() => {
     const targetPhone = registeredPhone || phone.replace(/[^0-9]/g, '') || rider.phone;
-    const targetId = registeredRiderId || rider.Rider_ID || rider.riderId;
+    const targetId = registeredRiderId || rider.minnit_id || rider.minnitId || rider.riderId;
 
     if (step !== 'reg_waiting') return;
     if (!targetPhone && !targetId) return;
@@ -258,8 +260,8 @@ export default function OnboardingPage() {
           const newStatus = payload.new?.verification_status;
           const isVerified = payload.new?.is_verified;
 
-          if (payload.new?.Rider_ID && !registeredRiderId) {
-            setRegisteredRiderId(payload.new.Rider_ID);
+          if (payload.new?.minnit_id && !registeredRiderId) {
+            setRegisteredRiderId(payload.new.minnit_id);
           }
 
           if (newStatus === 'APPROVED' || isVerified === true) {
@@ -275,13 +277,13 @@ export default function OnboardingPage() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [step, registeredPhone, registeredRiderId, phone, rider.Rider_ID, rider.phone, rider.riderId]);
+  }, [step, registeredPhone, registeredRiderId, phone, rider.minnit_id, rider.minnitId, rider.phone, rider.riderId]);
 
   // ── 2. Periodic Status Polling Fallback (Every 6 seconds) ──
   useEffect(() => {
     if (step !== 'reg_waiting') return;
     const targetPhone = registeredPhone || phone.replace(/[^0-9]/g, '') || rider.phone;
-    const targetId = registeredRiderId || rider.Rider_ID || rider.riderId;
+    const targetId = registeredRiderId || rider.minnit_id || rider.minnitId || rider.riderId;
     if (!targetPhone && !targetId) return;
 
     const pollTimer = setInterval(async () => {
@@ -290,13 +292,13 @@ export default function OnboardingPage() {
         if (targetPhone) {
           query = query.eq('phone', targetPhone);
         } else {
-          query = query.or(`id.eq.${targetId},Rider_ID.eq.${targetId}`);
+          query = query.or(`id.eq.${targetId},minnit_id.eq.${targetId}`);
         }
 
         const { data } = await query.maybeSingle();
         if (data) {
-          if (data.Rider_ID && !registeredRiderId) {
-            setRegisteredRiderId(data.Rider_ID);
+          if (data.minnit_id && !registeredRiderId) {
+            setRegisteredRiderId(data.minnit_id);
           }
           if (data.verification_status === 'APPROVED' || data.is_verified === true) {
             setStep('approved');
@@ -311,21 +313,21 @@ export default function OnboardingPage() {
     }, 6000);
 
     return () => clearInterval(pollTimer);
-  }, [step, registeredPhone, registeredRiderId, phone, rider.Rider_ID, rider.phone, rider.riderId]);
+  }, [step, registeredPhone, registeredRiderId, phone, rider.minnit_id, rider.minnitId, rider.phone, rider.riderId]);
 
   // ── 3. Manual Check Status Action ──
   const handleManualCheckStatus = async () => {
     setIsCheckingStatus(true);
     setStatusCheckNotice('');
     const targetPhone = registeredPhone || phone.replace(/[^0-9]/g, '') || rider.phone;
-    const targetId = registeredRiderId || rider.Rider_ID || rider.riderId;
+    const targetId = registeredRiderId || rider.minnit_id || rider.minnitId || rider.riderId;
 
     try {
       let query = supabase.from('rider_profiles').select('*');
       if (targetPhone) {
         query = query.eq('phone', targetPhone);
       } else if (targetId) {
-        query = query.or(`id.eq.${targetId},Rider_ID.eq.${targetId}`);
+        query = query.or(`id.eq.${targetId},minnit_id.eq.${targetId}`);
       }
 
       const { data, error } = await query.maybeSingle();
@@ -341,8 +343,8 @@ export default function OnboardingPage() {
         return;
       }
 
-      if (data.Rider_ID && !registeredRiderId) {
-        setRegisteredRiderId(data.Rider_ID);
+      if (data.minnit_id && !registeredRiderId) {
+        setRegisteredRiderId(data.minnit_id);
       }
 
       if (data.verification_status === 'APPROVED' || data.is_verified === true) {
@@ -1045,11 +1047,11 @@ export default function OnboardingPage() {
 
               {/* Login Form */}
               <form onSubmit={handleLoginSubmit} className="w-full bg-white rounded-3xl p-5 shadow-soft border border-slate-200/80 space-y-4 text-left mb-3">
-                {/* Rider ID */}
+                {/* Minnit ID */}
                 <div>
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
                     <UserCheck className="w-3.5 h-3.5 text-primary" />
-                    <span>Minnit Rider ID</span>
+                    <span>Minnit ID</span>
                   </label>
                   <input
                     type="text"
@@ -1117,7 +1119,7 @@ export default function OnboardingPage() {
                   className="w-full py-3.5 bg-gradient-to-r from-primary to-primary-container text-white font-bold text-xs rounded-xl shadow-lift hover:opacity-95 active:scale-98 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   <Lock className="w-4 h-4" />
-                  <span>{isLoggingIn ? 'Verifying...' : 'Sign In with Rider ID'}</span>
+                  <span>{isLoggingIn ? 'Verifying...' : 'Sign In with Minnit ID'}</span>
                 </button>
               </form>
 
@@ -2123,7 +2125,8 @@ export default function OnboardingPage() {
                     walletBalance: 0,
                     totalDeliveries: 0,
                     riderId: '',
-                    Rider_ID: '',
+                    minnit_id: '',
+                    minnitId: '',
                   });
                   startTour();
                   router.push('/');
@@ -2186,7 +2189,7 @@ export default function OnboardingPage() {
                 </p>
                 <div className="mt-2 py-3.5 px-4 bg-emerald-50/90 rounded-2xl border-2 border-emerald-500/40 flex items-center justify-center shadow-inner">
                   <span className="text-3xl font-black font-mono tracking-widest text-emerald-700">
-                    {registeredRiderId || rider.Rider_ID || 'MM0001'}
+                    {registeredRiderId || rider.minnit_id || rider.minnitId || rider.riderId || 'MR-XXXXXX'}
                   </span>
                 </div>
               </div>
@@ -2197,7 +2200,7 @@ export default function OnboardingPage() {
                   <span>Log In with Your Credentials</span>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
-                  You can now log in using your <strong className="text-slate-900 font-bold">Rider ID</strong> and your <strong className="text-slate-900 font-bold">4-digit MPIN</strong>.
+                  You can now log in using your <strong className="text-slate-900 font-bold">Minnit ID</strong> and your <strong className="text-slate-900 font-bold">4-digit MPIN</strong>.
                 </p>
               </div>
             </div>
@@ -2210,7 +2213,7 @@ export default function OnboardingPage() {
                   try {
                     sessionStorage.setItem('minnit_first_login_after_approval', 'true');
                   } catch {}
-                  setLoginRiderId(registeredRiderId || rider.Rider_ID || '');
+                  setLoginRiderId(registeredRiderId || rider.minnit_id || rider.minnitId || rider.riderId || '');
                   setLoginMpin('');
                   setLoginError('');
                   setStep('signin');

@@ -84,7 +84,7 @@ export default function DashboardPage() {
 
     if (!isApproved) return;
 
-    const riderKey = rider.phone || rider.Rider_ID || rider.riderId || 'default_rider';
+    const riderKey = rider.phone || rider.minnit_id || rider.riderId || 'default_rider';
 
     // 1. Live transition from unverified to verified while user has the app open!
     if (prevIsVerifiedRef.current === false) {
@@ -115,12 +115,12 @@ export default function DashboardPage() {
     }
 
     prevIsVerifiedRef.current = true;
-  }, [isHydrated, rider.isAuthenticated, rider.isVerified, rider.verificationStatus, rider.phone, rider.Rider_ID, rider.riderId, rider.rider_instructions_completed]);
+  }, [isHydrated, rider.isAuthenticated, rider.isVerified, rider.verificationStatus, rider.phone, rider.minnit_id, rider.riderId, rider.rider_instructions_completed]);
 
   const handleCompleteFirstLoginInstructions = () => {
     setShowFirstLoginInstructions(false);
     setShowManualGuideModal(false);
-    const riderKey = rider.phone || rider.Rider_ID || rider.riderId || 'default_rider';
+    const riderKey = rider.phone || rider.minnit_id || rider.riderId || 'default_rider';
     try {
       localStorage.setItem(`minnit_approval_welcome_seen_${riderKey}`, 'true');
       localStorage.setItem(`minnit_first_login_instructions_${riderKey}`, 'true');

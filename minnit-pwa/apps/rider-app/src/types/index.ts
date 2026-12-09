@@ -154,7 +154,6 @@ export interface RiderProfile {
   // Rider ID & Identity
   id?: string;
   riderId?: string;
-  Rider_ID?: string;
   minnit_id?: string;
   minnitId?: string;
   home_hub?: string;

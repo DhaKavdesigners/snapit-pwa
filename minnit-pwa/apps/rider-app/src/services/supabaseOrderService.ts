@@ -567,8 +567,8 @@ export async function registerRiderInDb(riderData: {
       return { error: error.message };
     }
 
-    // Only assign Minnit Rider ID if rider is officially verified; leave blank while pending
-    const generatedRiderId = data?.is_verified ? (data?.minnit_id || data?.Rider_ID) : undefined;
+    // Only assign Minnit ID if rider is officially verified; leave blank while pending
+    const generatedRiderId = (data?.is_verified || data?.verification_status === 'APPROVED') ? data?.minnit_id : undefined;
 
     return {
       profile: data as DbRiderProfile,
@@ -587,8 +587,8 @@ export interface LoginRiderResult {
 }
 
 /**
- * Login a rider using Minnit Rider ID (MR-XXXXXX or MM0001) or phone and 4-Digit MPIN.
- * Normalizes Rider ID (e.g. mr-834904 -> MR-834904).
+ * Login a rider using Minnit ID (MR-XXXXXX) and 4-Digit MPIN.
+ * Normalizes Minnit ID (e.g. mr-834904 -> MR-834904).
  * Never exposes or logs the MPIN.
  * Strictly verifies server-side approval status.
  */
@@ -599,17 +599,17 @@ export async function loginRiderWithRiderId(
   try {
     const rawInput = (riderIdOrPhone || '').trim();
     if (!rawInput) {
-      return { error: 'Please enter your Minnit Rider ID.' };
+      return { error: 'Please enter your Minnit ID.' };
     }
     if (!mpin || mpin.length < 4) {
       return { error: 'Please enter your 4-digit MPIN.' };
     }
 
-    // Case-insensitive normalization & multi-format candidate generation
+    // Case-insensitive normalization & candidate generation for Minnit ID
     const normalizedId = rawInput.toUpperCase();
     const cleanDigits = rawInput.replace(/[^0-9]/g, '');
 
-    // Allow flexible input: 835705, MR-835705, MR835705, MM0001, 0001, phone, etc.
+    // Allow flexible Minnit ID input: 835705, MR-835705, MR835705, etc.
     const candidates = new Set<string>();
     candidates.add(normalizedId);
 
@@ -617,9 +617,6 @@ export async function loginRiderWithRiderId(
       candidates.add(`MR-${cleanDigits}`);
       candidates.add(`MR${cleanDigits}`);
       candidates.add(cleanDigits);
-      if (cleanDigits.length <= 4) {
-        candidates.add(`MM${cleanDigits.padStart(4, '0')}`);
-      }
     }
     if (normalizedId.startsWith('MR')) {
       const nums = normalizedId.replace(/[^0-9]/g, '');
@@ -632,11 +629,10 @@ export async function loginRiderWithRiderId(
     const orClauses: string[] = [];
     candidates.forEach((c) => {
       orClauses.push(`minnit_id.ilike.${c}`);
-      orClauses.push(`Rider_ID.ilike.${c}`);
       orClauses.push(`id.ilike.${c}`);
     });
 
-    // 1. Primary lookup by minnit_id, Rider_ID, or ID
+    // 1. Primary lookup by minnit_id or id
     let { data, error } = await supabase
       .from('rider_profiles')
       .select('*')

@@ -634,27 +634,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   approveRider: async (riderId: string, adminIdentifier: string = "Master Admin") => {
     try {
       const currentRider = get().riders.find((r) => r.id === riderId);
-      let assignedRiderId = currentRider?.Rider_ID;
-
-      if (!assignedRiderId) {
-        let maxNum = 0;
-        get().riders.forEach((r) => {
-          if (r.Rider_ID && r.Rider_ID.toUpperCase().startsWith("MM")) {
-            const num = parseInt(r.Rider_ID.slice(2), 10);
-            if (!isNaN(num) && num > maxNum) maxNum = num;
-          }
-        });
-        assignedRiderId = `MM${String(maxNum + 1).padStart(4, "0")}`;
-      }
-
-      // Generate scrambled Minnit ID (MR-XXXXXX) if not already assigned
-      let assignedMinnitId = currentRider?.minnit_id;
-      if (!assignedMinnitId) {
-        const approvedCount = get().riders.filter((r) => r.is_verified || r.minnit_id).length;
-        const seq = approvedCount + 1;
-        const code = 100001 + ((seq * 573901 + 161803) % 900000);
-        assignedMinnitId = `MR-${code}`;
-      }
 
       const updates: any = {
         verification_status: "APPROVED",
@@ -666,21 +645,14 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         home_hub: currentRider?.home_hub || "KGF",
       };
 
-      if (assignedRiderId) {
-        updates.Rider_ID = assignedRiderId;
-      }
-      if (assignedMinnitId) {
-        updates.minnit_id = assignedMinnitId;
-      }
-
-      // 1. Try atomic RPC function first
+      // 1. Try atomic RPC function first (assigns minnit_id via rider_minnit_seq)
       try {
         const { data: rpcData, error: rpcErr } = await supabase.rpc("admin_approve_rider", {
           p_rider_id: riderId,
           p_admin_identifier: adminIdentifier,
         });
-        if (!rpcErr) {
-          const rpcMinnitId = (rpcData as any)?.minnit_id;
+        if (!rpcErr && (rpcData as any)?.success !== false) {
+          const rpcMinnitId = (rpcData as any)?.minnit_id || currentRider?.minnit_id;
           if (rpcMinnitId) {
             updates.minnit_id = rpcMinnitId;
           }
@@ -691,14 +663,23 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         }
       } catch {}
 
-      // 2. Direct database update fallback
+      // 2. Direct database update fallback (uses existing minnit_id scrambler if missing)
+      let assignedMinnitId = currentRider?.minnit_id;
+      if (!assignedMinnitId) {
+        const approvedCount = get().riders.filter((r) => r.is_verified || r.minnit_id).length;
+        const seq = approvedCount + 1;
+        const code = 100001 + ((seq * 573901 + 161803) % 900000);
+        assignedMinnitId = `MR-${code}`;
+      }
+      updates.minnit_id = assignedMinnitId;
+
       const { error } = await supabase
         .from("rider_profiles")
         .update(updates)
         .eq("id", riderId);
 
       if (error) {
-        // Fallback if migration columns are not yet applied in Supabase SQL Editor
+        // Fallback if optional migration columns are not yet applied in Supabase
         const isColumnMissing =
           error.code === "PGRST204" ||
           error.code === "42703" ||
@@ -709,7 +690,6 @@ export const useAdminStore = create<AdminState>((set, get) => ({
 
         if (isColumnMissing) {
           const fallbackUpdates: any = { is_verified: true, verification_step: 4 };
-          if (assignedRiderId) fallbackUpdates.Rider_ID = assignedRiderId;
           const { error: fallbackErr } = await supabase
             .from("rider_profiles")
             .update(fallbackUpdates)
