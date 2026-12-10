@@ -298,6 +298,9 @@ interface RiderContextType {
   startTour: () => void;
   closeTour: () => void;
   completeTour: () => void;
+  // Rewards sync tick
+  rewardsRefreshTick: number;
+  triggerRewardsRefresh: () => void;
 }
 
 // ─── Default Data ─────────────────────────────────────────────────────────────
@@ -436,6 +439,10 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
   });
   const [alerts, setAlerts] = useState<AlertNotification[]>(initialAlerts);
   const [desktopFrame, setDesktopFrame] = useState<boolean>(false);
+  const [rewardsRefreshTick, setRewardsRefreshTick] = useState<number>(0);
+  const triggerRewardsRefresh = useCallback(() => {
+    setRewardsRefreshTick((prev) => prev + 1);
+  }, []);
   const handledOrderIdsRef = useRef<Set<string>>(new Set());
   const activeOrderRef = useRef<Order | null>(null);
   activeOrderRef.current = activeOrder;
@@ -2277,8 +2284,12 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
         () => {
           syncLiveOrders();
         },
-        () => {
+        (updatedOrder) => {
           syncLiveOrders();
+          const st = (updatedOrder?.status || '').toUpperCase();
+          if (st === 'DELIVERED' || st === 'COMPLETED') {
+            setRewardsRefreshTick((prev) => prev + 1);
+          }
         }
       );
     } catch (err) {
@@ -2641,7 +2652,13 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
 
     soundEngine.stopIncomingOrderBuzzer();
     soundEngine.playDeliveredSound(String(activeOrder.id), String(activeOrder.orderNumber));
-    updateDbOrderStatus(activeOrder.id, 'DELIVERED');
+    if (!String(activeOrder.id).startsWith('req-') && !isDemoMode) {
+      updateDbOrderStatus(activeOrder.id, 'DELIVERED').then((res) => {
+        if (res?.success) {
+          setRewardsRefreshTick((prev) => prev + 1);
+        }
+      });
+    }
 
     setRider((prev) => ({
       ...prev,
@@ -3307,6 +3324,8 @@ export const RiderProvider = ({ children }: { children: ReactNode }) => {
         startTour,
         closeTour,
         completeTour,
+        rewardsRefreshTick,
+        triggerRewardsRefresh,
       }}
     >
       {children}
